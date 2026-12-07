@@ -7,7 +7,8 @@ export function useStationDirectory(
   country: string,
   genre: string,
   query: string,
-  ids: string
+  ids: string,
+  limit = 50
 ) {
   const [rows, setRows] = useState<Radio[]>([])
   const [busy, setBusy] = useState(true)
@@ -25,8 +26,8 @@ export function useStationDirectory(
             view === 2
               ? await fetchStationsByUuids(ids ? ids.split(',') : [])
               : view === 1
-                ? await searchStations(query.trim(), country, genre)
-                : await fetchStations({ countrycode: country, tag: genre, limit: 36 })
+                ? await searchStations(query.trim(), country, genre, limit)
+                : await fetchStations({ countrycode: country, tag: genre, limit })
           if (current) setRows(result.filter((r) => /^https?:\/\//i.test(r.url_resolved || r.url)))
         } catch {
           if (current) setFailed(true)
@@ -40,6 +41,6 @@ export function useStationDirectory(
       current = false
       clearTimeout(timer)
     }
-  }, [view, country, genre, query, ids, retry])
+  }, [view, country, genre, query, ids, limit, retry])
   return { rows, busy, failed, retry: () => refresh((value) => value + 1) }
 }

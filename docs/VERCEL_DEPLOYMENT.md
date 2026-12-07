@@ -1,5 +1,11 @@
 # Despliegue en Vercel
 
+## Actualización de filtros — 7 de diciembre de 2026
+
+La rama `preview/mobile-radio-dial` incorpora el catálogo completo de países y territorios y el selector de 50, 100 o 150 emisoras. La URL pública que se debe actualizar es https://luval-radio.vercel.app/. El despliegue permanece en Preview; no requiere integrar esta rama en `main`.
+
+Consultar [cambios, pruebas y estado del despliegue](COUNTRY_FILTERS_2026-12-07.md). Los identificadores de la sección del 27 de noviembre corresponden a aquel momento, no a la actualización de diciembre.
+
 ## Estado actual de LuVal Radio — 27 de noviembre de 2026
 
 - Repositorio: https://github.com/NaktoG/radio-app-astro

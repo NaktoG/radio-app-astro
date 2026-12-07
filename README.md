@@ -43,7 +43,17 @@ Las estaciones se obtienen de la API pública de [Radio Browser](https://www.rad
 
 ## Demo
 
-**Producción (Vercel):** [radio-app-astro.vercel.app](https://radio-app-astro.vercel.app)
+**Demo pública (Vercel Preview):** [luval-radio.vercel.app](https://luval-radio.vercel.app)
+
+El código de esta demo está en la rama `preview/mobile-radio-dial`.
+
+### Países y cantidad de emisoras
+
+En **Explorar** y **Buscar** se puede elegir entre 249 países y territorios, ordenados por nombre en español o inglés, o seleccionar **Todos los países**. La cantidad se puede cambiar entre **50, 100 y 150** (50 por defecto).
+
+La lista muestra todos los resultados recibidos hasta ese máximo. El país, género y cantidad se conservan al navegar entre secciones; cambiar los filtros no detiene la emisora que está sonando. Algunos países o combinaciones de filtros pueden devolver menos resultados o ninguno. Favoritas mantiene su propia lista y no se limita con estos controles.
+
+Detalles y validación: [Filtros de países y cantidad — 7 de diciembre de 2026](docs/COUNTRY_FILTERS_2026-12-07.md). Configuración del enlace público: [Despliegue en Vercel](docs/VERCEL_DEPLOYMENT.md).
 
 ## Stack tecnológico
 

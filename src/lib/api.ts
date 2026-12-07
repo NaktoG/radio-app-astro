@@ -44,12 +44,17 @@ export function fetchStations(filters: Partial<StationFilter> = {}): Promise<Rad
     ...filters,
   })
 }
-export function searchStations(query: string, country?: string, tag?: string): Promise<Radio[]> {
+export function searchStations(
+  query: string,
+  country?: string,
+  tag?: string,
+  limit = 50
+): Promise<Radio[]> {
   return requestStations('/json/stations/search', {
     name: query,
     countrycode: country,
     tag,
-    limit: 50,
+    limit,
     order: 'votes',
     reverse: true,
   })

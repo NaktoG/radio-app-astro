@@ -1,7 +1,40 @@
 import { describe, it, expect } from 'vitest'
-import { COUNTRIES, COUNTRY_OPTIONS } from '../countries'
+import { COUNTRIES, COUNTRY_OPTIONS, COUNTRY_CODES, getCountryOptions } from '../countries'
 
 describe('countries', () => {
+  it('covers 249 ISO country/territory codes across continents and localizes the selector', () => {
+    expect(COUNTRY_CODES).toHaveLength(249)
+    expect(COUNTRY_CODES.every((code) => /^[A-Z]{2}$/.test(code))).toBe(true)
+    for (const code of [
+      'UY',
+      'CL',
+      'PY',
+      'BO',
+      'CA',
+      'DE',
+      'PT',
+      'JP',
+      'IN',
+      'AU',
+      'NZ',
+      'ZA',
+      'EG',
+    ]) {
+      expect(COUNTRY_CODES).toContain(code)
+    }
+    const spanish = getCountryOptions('es')
+    const english = getCountryOptions('en')
+    expect(spanish[0]).toEqual({ value: '', label: 'Todos los países' })
+    expect(english[0]).toEqual({ value: '', label: 'All countries' })
+    expect(spanish.find((c) => c.value === 'DE')?.label).toBe('Alemania')
+    expect(english.find((c) => c.value === 'DE')?.label).toBe('Germany')
+    expect(spanish.slice(1).map((c) => c.label)).toEqual(
+      spanish
+        .slice(1)
+        .map((c) => c.label)
+        .sort((a, b) => a.localeCompare(b, 'es'))
+    )
+  })
   it('exports a non-empty array', () => {
     expect(COUNTRIES.length).toBeGreaterThan(0)
   })

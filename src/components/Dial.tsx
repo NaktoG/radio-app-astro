@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useMemo, useState } from 'preact/hooks'
 import {
   Play,
   Compass,
@@ -15,10 +15,11 @@ import RadioPlayerPanel from './RadioPlayerPanel'
 import { useStationDirectory } from '../hooks/useStationDirectory'
 import { useRadioPlayback } from '../hooks/useRadioPlayback'
 import type { Radio } from '../lib/types'
+import { getCountryOptions } from '../lib/countries'
 import { syncFavorites, toggleFavorite, useFavoritesStore } from '../stores/favorites'
 import '../styles/dial-yellow.css'
 
-const bands = ['AR', 'ES', 'MX', 'US', 'BR', 'FR', 'GB']
+const stationLimits = [50, 100, 150]
 export default function Dial({
   english,
   profile,
@@ -40,11 +41,13 @@ export default function Dial({
     if (selected === 'listening') setPlayerOpen(true)
   }, [])
   const [country, setCountry] = useState('AR')
+  const [limit, setLimit] = useState(50)
+  const countryOptions = useMemo(() => getCountryOptions(english ? 'en' : 'es'), [english])
   const [genre, setGenre] = useState('')
   const [query, setQuery] = useState('')
   const { favorites, favoritesStatus } = useFavoritesStore()
   const ids = view === 2 ? [...favorites.value].join(',') : ''
-  const { rows, busy, failed, retry } = useStationDirectory(view, country, genre, query, ids)
+  const { rows, busy, failed, retry } = useStationDirectory(view, country, genre, query, ids, limit)
   useEffect(() => {
     if (profile) void syncFavorites()
   }, [profile])
@@ -154,7 +157,7 @@ export default function Dial({
       </div>
     )
   }
-  const countryName = new Intl.DisplayNames([english ? 'en' : 'es'], { type: 'region' }).of(country)
+  const countryName = countryOptions.find((option) => option.value === country)?.label
   return (
     <div class={'dial-app page-shell ' + (playerOpen ? 'player-open' : '')}>
       <audio ref={audio} {...audioEvents} />
@@ -352,9 +355,9 @@ export default function Dial({
                 <label>
                   {tr('País', 'Country')}
                   <select value={country} onChange={(e) => setCountry(e.currentTarget.value)}>
-                    {bands.map((c) => (
-                      <option key={c} value={c}>
-                        {new Intl.DisplayNames([english ? 'en' : 'es'], { type: 'region' }).of(c)}
+                    {countryOptions.map(({ value, label }) => (
+                      <option key={value} value={value}>
+                        {label}
                       </option>
                     ))}
                   </select>
@@ -378,7 +381,29 @@ export default function Dial({
                     ))}
                   </select>
                 </label>
+                <label>
+                  {tr('Cantidad', 'Limit')}
+                  <select
+                    value={limit}
+                    aria-label={tr('Cantidad de emisoras', 'Station limit')}
+                    onChange={(e) => setLimit(Number(e.currentTarget.value))}
+                  >
+                    {stationLimits.map((value) => (
+                      <option key={value} value={value}>
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
+            )}
+            {view !== 2 && !busy && !failed && (
+              <p class="directory-count" role="status">
+                {tr(
+                  `${rows.length} emisoras encontradas · hasta ${limit}`,
+                  `${rows.length} stations found · up to ${limit}`
+                )}
+              </p>
             )}
             {view === 2 && !profile ? (
               <div class="empty-state">
@@ -427,19 +452,17 @@ export default function Dial({
                   {view === 2
                     ? tr('Guardá una emisora desde Explorar.', 'Save a station from Explore.')
                     : tr(
-                        'Probá otro nombre, país o género.',
-                        'Try another name, country or genre.'
+                        'No hay emisoras disponibles con estos filtros. Probá otro nombre, país o género.',
+                        'No stations are available with these filters. Try another name, country or genre.'
                       )}
                 </p>
               </div>
             ) : (
-              <div class="station-list">
-                {(view === 0 ? rows.slice(0, 5) : rows).map(stationRow)}
-              </div>
+              <div class="station-list">{rows.map(stationRow)}</div>
             )}
-            {view === 0 && rows.length > 5 && (
+            {view === 0 && rows.length > 0 && (
               <button class="browse-all" onClick={() => navigate(1)}>
-                {tr('Explorar todas las emisoras', 'Explore all stations')}
+                {tr('Buscar por nombre', 'Search by name')}
                 <ArrowUpRight size={17} />
               </button>
             )}

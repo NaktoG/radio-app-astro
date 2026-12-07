@@ -3,18 +3,36 @@ export interface Country {
   name: string
 }
 
-export const COUNTRIES: Country[] = [
-  { code: '', name: 'Todos' },
-  { code: 'AR', name: 'Argentina' },
-  { code: 'ES', name: 'España' },
-  { code: 'US', name: 'Estados Unidos' },
-  { code: 'MX', name: 'México' },
-  { code: 'BR', name: 'Brasil' },
-  { code: 'CL', name: 'Chile' },
-  { code: 'CO', name: 'Colombia' },
-  { code: 'PE', name: 'Perú' },
-  { code: 'UY', name: 'Uruguay' },
-  { code: 'VE', name: 'Venezuela' },
-]
+// ISO 3166-1 alpha-2 countries and territories. Keep the selector available
+// even when the station directory is offline; some regions may have no stations.
+export const COUNTRY_CODES = (
+  'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ ' +
+  'BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ ' +
+  'CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ ' +
+  'DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR ' +
+  'GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY ' +
+  'HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP ' +
+  'KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY ' +
+  'MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ ' +
+  'NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY ' +
+  'QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ ' +
+  'TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ ' +
+  'VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'
+).split(' ')
+
+export function getCountryOptions(locale: 'es' | 'en' = 'es') {
+  const names = new Intl.DisplayNames([locale], { type: 'region' })
+  const options = COUNTRY_CODES.map((code) => ({
+    value: code,
+    label: names.of(code) || code,
+  })).sort((a, b) => a.label.localeCompare(b.label, locale))
+  return [{ value: '', label: locale === 'en' ? 'All countries' : 'Todos los países' }, ...options]
+}
+
+// Compatibility exports for the older search/filter components.
+export const COUNTRIES: Country[] = getCountryOptions().map(({ value, label }) => ({
+  code: value,
+  name: value === '' ? 'Todos' : label,
+}))
 
 export const COUNTRY_OPTIONS = COUNTRIES.map((c) => ({ value: c.code, label: c.name }))
