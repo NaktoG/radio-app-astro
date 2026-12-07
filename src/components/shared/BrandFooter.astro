@@ -12,7 +12,7 @@ const year = new Date().getFullYear()
   <div class="footer-identity">
     <Image
       src={logo}
-      alt="Logo de LuVal Studio"
+      alt="LuValAi"
       width={44}
       height={44}
       densities={[1, 2]}
@@ -21,8 +21,11 @@ const year = new Date().getFullYear()
       loading="lazy"
     />
     <div class="footer-credit">
-      <p><span>{english ? 'Created by' : 'Una creación de'}</span><strong>LuVal Studio</strong></p>
-      <small>© {year} LuVal Studio · Radio App</small>
+      <p>
+        <span>{english ? 'Designed and developed by' : 'Diseñado y desarrollado por'}{' '}</span>
+        <strong>LuValAi</strong>
+      </p>
+      <small>© {year} LuValAi · Radio App</small>
     </div>
   </div>
   <nav aria-label={english ? 'Legal and language' : 'Información legal e idioma'}>

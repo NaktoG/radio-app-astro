@@ -47,6 +47,8 @@ Las estaciones se obtienen de la API pública de [Radio Browser](https://www.rad
 
 El código de esta demo está en la rama `preview/mobile-radio-dial`.
 
+El footer compartido acredita **Diseñado y desarrollado por LuValAi** / **Designed and developed by LuValAi**. Si una emisora falla, aparece un aviso accesible con su nombre y acciones para reintentar, elegir otra o cerrar el aviso. Ver [crédito y errores de reproducción](docs/PLAYBACK_NOTICE_2026-12-07.md).
+
 ### Países y cantidad de emisoras
 
 En **Explorar** y **Buscar** se puede elegir entre 249 países y territorios, ordenados por nombre en español o inglés, o seleccionar **Todos los países**. La cantidad se puede cambiar entre **50, 100 y 150** (50 por defecto).

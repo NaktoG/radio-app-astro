@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act } from 'preact/test-utils'
 import Dial from '../Dial'
 import { fetchStations, searchStations } from '../../lib/api'
 import type { Radio } from '../../lib/types'
@@ -30,7 +31,114 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.restoreAllMocks()
+})
+
+describe('unavailable station notice', () => {
+  it.each([
+    {
+      english: false,
+      listen: 'Escuchar Radio de prueba',
+      message: 'Esta emisora de momento no funciona.',
+      retry: 'Reintentar',
+    },
+    {
+      english: true,
+      listen: 'Listen to Radio de prueba',
+      message: 'This station is currently unavailable.',
+      retry: 'Try again',
+    },
+  ])(
+    'announces failed playback and clears the notice on retry (English: $english)',
+    async ({ english, listen, message, retry }) => {
+      vi.mocked(HTMLMediaElement.prototype.play).mockRejectedValueOnce(
+        new DOMException('Unavailable stream', 'NotSupportedError')
+      )
+      const { container } = render(<Dial english={english} profile={false} />)
+      fireEvent.click(await screen.findByRole('button', { name: listen }))
+      const notice = await screen.findByRole('alert')
+      expect(notice.textContent).toContain(message)
+      expect(notice.textContent).toContain(station.name)
+      expect(screen.getAllByRole('alert')).toHaveLength(1)
+      fireEvent.click(within(notice).getByRole('button', { name: retry }))
+      expect(screen.queryByRole('alert')).toBeNull()
+      expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2)
+      fireEvent.playing(container.querySelector('audio')!)
+      expect(screen.queryByRole('alert')).toBeNull()
+    }
+  )
+
+  it('shows stream errors while browsing and can be dismissed without losing the selection', async () => {
+    const { container } = render(<Dial english={false} profile={false} />)
+    const audio = container.querySelector('audio')!
+    fireEvent.click(await screen.findByRole('button', { name: 'Escuchar Radio de prueba' }))
+    fireEvent.playing(audio)
+    const nav = within(screen.getByRole('navigation', { name: 'Navegación móvil' }))
+    fireEvent.click(nav.getByRole('button', { name: 'Buscar' }))
+    fireEvent.error(audio)
+    fireEvent.pause(audio)
+    const notice = screen.getByRole('alert')
+    expect(notice.textContent).toContain('Esta emisora de momento no funciona.')
+    expect(location.search).toBe('?view=search')
+    fireEvent.click(within(notice).getByRole('button', { name: 'Cerrar aviso' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(audio.src).toBe(station.url)
+    fireEvent.click(nav.getByRole('button', { name: 'Escuchar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reproducir radio' }))
+    fireEvent.error(audio)
+    expect(screen.getByRole('alert').textContent).toContain(station.name)
+    fireEvent.click(
+      within(screen.getByRole('alert')).getByRole('button', { name: 'Elegir otra emisora' })
+    )
+    expect(container.querySelector('.browse-content')?.hasAttribute('hidden')).toBe(false)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('shows the notice after a 15-second connection timeout', async () => {
+    vi.mocked(HTMLMediaElement.prototype.play).mockImplementation(() => new Promise(() => {}))
+    render(<Dial english={false} profile={false} />)
+    const listen = await screen.findByRole('button', { name: 'Escuchar Radio de prueba' })
+    vi.useFakeTimers()
+    await act(async () => {
+      fireEvent.click(listen)
+    })
+    expect(screen.queryByRole('alert')).toBeNull()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_001)
+    })
+    expect(screen.getByRole('alert').textContent).toContain('Esta emisora de momento no funciona.')
+    expect(HTMLMediaElement.prototype.pause).toHaveBeenCalledOnce()
+  })
+
+  it('does not show an old failure after switching to another station', async () => {
+    const other = {
+      ...station,
+      stationuuid: 'radio-2',
+      name: 'Otra radio',
+      url: 'https://example.com/other',
+      url_resolved: 'https://example.com/other',
+    }
+    vi.mocked(fetchStations).mockResolvedValue([station, other])
+    let rejectOld!: (reason: Error) => void
+    vi.mocked(HTMLMediaElement.prototype.play).mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          rejectOld = reject
+        })
+    )
+    const { container } = render(<Dial english={false} profile={false} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Escuchar Radio de prueba' }))
+    const nav = within(screen.getByRole('navigation', { name: 'Navegación móvil' }))
+    fireEvent.click(nav.getByRole('button', { name: 'Explorar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Escuchar Otra radio' }))
+    await act(async () => {
+      rejectOld(new Error('Old stream failed'))
+    })
+    fireEvent.playing(container.querySelector('audio')!)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(container.querySelector('audio')!.src).toBe(other.url)
+  })
 })
 
 describe('radio navigation', () => {

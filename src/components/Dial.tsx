@@ -12,6 +12,7 @@ import {
 } from 'lucide-preact'
 import StationArtwork from './StationArtwork'
 import RadioPlayerPanel from './RadioPlayerPanel'
+import PlaybackNotice from './PlaybackNotice'
 import { useStationDirectory } from '../hooks/useStationDirectory'
 import { useRadioPlayback } from '../hooks/useRadioPlayback'
 import type { Radio } from '../lib/types'
@@ -161,6 +162,15 @@ export default function Dial({
   return (
     <div class={'dial-app page-shell ' + (playerOpen ? 'player-open' : '')}>
       <audio ref={audio} {...audioEvents} />
+      {status === 'error' && station && (
+        <PlaybackNotice
+          key={station.stationuuid}
+          english={english}
+          stationName={station.name}
+          onRetry={() => play(station, true)}
+          onChoose={() => navigate(view)}
+        />
+      )}
       <header class="app-header">
         <a class="app-logo" href="/" aria-label={tr('Radio App, portada', 'Radio App, home')}>
           <img src="/favicon.svg" width="32" height="32" alt="" />

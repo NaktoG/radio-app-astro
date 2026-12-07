@@ -149,11 +149,8 @@ export default function RadioPlayerPanel({
         <span>{Math.round(volume * 100)}%</span>
       </label>
       {status === 'error' && (
-        <p class="player-error" role="alert">
-          {tr(
-            'La emisora no responde. Probá de nuevo o elegí otra.',
-            'The station is not responding. Try again or choose another.'
-          )}
+        <p class="player-error">
+          {tr('Esta emisora de momento no funciona.', 'This station is currently unavailable.')}
         </p>
       )}
       <div class="listening-note">
