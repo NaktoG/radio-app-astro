@@ -35,10 +35,26 @@ Se utiliza exactamente la marca **LuValAi**, según la corrección del usuario.
 
 ## Validación
 
-`npm run validate`: comprobación Astro/TypeScript y lint sin errores, 105 pruebas Vitest correctas y compilación para Vercel. Persiste una sugerencia previa de estilo async en `favorites.ts`.
+`npm run validate`: comprobación Astro/TypeScript y lint sin errores, 108 pruebas Vitest correctas y compilación para Vercel, incluyendo la revisión adicional del cambio de emisora. Persiste una sugerencia previa de estilo async en `favorites.ts`.
 
 Pruebas nuevas: rechazo de reproducción en español e inglés, error de stream mientras se navega, cierre y reaparición tras reintento, retorno a la lista, tiempo de conexión de 15 segundos y rechazo tardío de una emisora anterior que no debe afectar a la nueva.
 
 Los fallos de stream se simulan de forma controlada en estas pruebas. No se afirma que todas las emisoras externas estén disponibles. La tarjeta informa del fallo observado por el navegador; no diagnostica si la causa está en el servidor de la emisora, la red o la compatibilidad del formato.
 
-Publicación prevista en el alias público existente https://luval-radio.vercel.app/, manteniendo el acceso sin autorización de Vercel. No hay migraciones ni cambios de dependencias o variables de entorno.
+Crédito y aviso publicados inicialmente en el commit `41ecfb9a9c34535a0f91d90bf6f5f62d8fe51546`, despliegue `dpl_By6hCWjSXEcZoBi91mUyVZCKKJSv` READY. En Brave se comprobaron ambos textos del footer y un fallo real de Radio Nacional Rock 93.7: apareció la tarjeta en español con el nombre y las acciones. Vista móvil 390 × 844 revisada visualmente, con el aviso por encima de la navegación. Los errores en ambos idiomas están cubiertos por pruebas automatizadas; la segunda prueba interactiva en inglés no produjo un resultado verificable por un timeout del control del navegador.
+
+## Revisión adicional: solapamiento entre emisoras
+
+La ruta actual `/player` monta un único `Dial` con un único elemento `<audio>`. `/search` y `/favorites` redirigen a esa misma ruta. El antiguo `useAudio` que construye objetos `Audio` separados sigue en el repositorio como código legado, pero no se monta en las páginas actuales. No se reprodujo una mezcla audible en la versión actual; se refuerza preventivamente la transición.
+
+`useRadioPlayback.ts` detiene la señal anterior, retira su `src` y ejecuta `load()` para cancelar la carga y descartar el audio almacenado antes de asignar la siguiente fuente. Esta secuencia también se aplica a reintentos explícitos. Se conserva un solo reproductor.
+
+- Los intentos obsoletos y sus temporizadores no pueden cambiar el estado del intento actual.
+- Un evento de reproducción tardío después de una pausa o timeout vuelve a detener el elemento.
+- Una pausa encolada del stream anterior no presenta como pausada una nueva reproducción ya iniciada.
+- Al desmontar el componente se pausa y descarga el elemento capturado, aunque Preact ya haya limpiado la referencia.
+- Regresiones adicionales: cambios rápidos A → B → C, orden de parada/descarga/arranque, un único elemento audio, liberación al desmontar y bloqueo de reproducción tardía después del timeout.
+
+El alcance es el reproductor de una pestaña. No se añade coordinación entre varias pestañas o aplicaciones abiertas simultáneamente.
+
+La actualización completa se publica sobre el alias existente https://luval-radio.vercel.app/, manteniendo el acceso público. No hay migraciones ni cambios de dependencias o variables de entorno.

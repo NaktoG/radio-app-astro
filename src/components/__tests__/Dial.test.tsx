@@ -26,6 +26,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn()
   vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
   vi.mocked(fetchStations).mockResolvedValue([station])
   vi.mocked(searchStations).mockResolvedValue([station])
 })
@@ -142,6 +143,96 @@ describe('unavailable station notice', () => {
 })
 
 describe('radio navigation', () => {
+  it('stops and unloads each old stream before starting the next one during rapid changes', async () => {
+    const stations = [
+      station,
+      {
+        ...station,
+        stationuuid: 'radio-2',
+        name: 'Radio Dos',
+        url: 'https://example.com/two',
+        url_resolved: 'https://example.com/two',
+      },
+      {
+        ...station,
+        stationuuid: 'radio-3',
+        name: 'Radio Tres',
+        url: 'https://example.com/three',
+        url_resolved: 'https://example.com/three',
+      },
+    ]
+    vi.mocked(fetchStations).mockResolvedValue(stations)
+    const operations: string[] = []
+    vi.mocked(HTMLMediaElement.prototype.play).mockImplementation(function (
+      this: HTMLMediaElement
+    ) {
+      operations.push(`play:${this.getAttribute('src')}`)
+      Object.defineProperty(this, 'paused', { configurable: true, value: false })
+      return Promise.resolve()
+    })
+    vi.mocked(HTMLMediaElement.prototype.pause).mockImplementation(function (
+      this: HTMLMediaElement
+    ) {
+      operations.push(`pause:${this.getAttribute('src')}`)
+      Object.defineProperty(this, 'paused', { configurable: true, value: true })
+    })
+    vi.mocked(HTMLMediaElement.prototype.load).mockImplementation(function (
+      this: HTMLMediaElement
+    ) {
+      operations.push(`load:${this.getAttribute('src')}`)
+    })
+    const { container } = render(<Dial english={false} profile={false} />)
+    const audio = container.querySelector('audio')!
+    fireEvent.click(await screen.findByRole('button', { name: 'Escuchar Radio de prueba' }))
+    fireEvent.playing(audio)
+    const nav = within(screen.getByRole('navigation', { name: 'Navegación móvil' }))
+    for (const next of stations.slice(1)) {
+      fireEvent.click(nav.getByRole('button', { name: 'Explorar' }))
+      fireEvent.click(screen.getByRole('button', { name: `Escuchar ${next.name}` }))
+    }
+    expect(container.querySelectorAll('audio')).toHaveLength(1)
+    expect(container.querySelector('audio')).toBe(audio)
+    expect(operations).toEqual([
+      'play:https://example.com/live',
+      'pause:https://example.com/live',
+      'load:null',
+      'play:https://example.com/two',
+      'pause:https://example.com/two',
+      'load:null',
+      'play:https://example.com/three',
+    ])
+    fireEvent.playing(audio)
+    fireEvent.pause(audio) // An old queued pause must not change the new playing state.
+    expect(screen.getByRole('button', { name: 'Pausar radio' })).toBeTruthy()
+  })
+
+  it('stops and releases the audio element when the player is unmounted', async () => {
+    const { container, unmount } = render(<Dial english={false} profile={false} />)
+    const audio = container.querySelector('audio')!
+    fireEvent.click(await screen.findByRole('button', { name: 'Escuchar Radio de prueba' }))
+    unmount()
+    expect(HTMLMediaElement.prototype.pause).toHaveBeenCalledOnce()
+    expect(HTMLMediaElement.prototype.load).toHaveBeenCalledOnce()
+    expect(audio.getAttribute('src')).toBeNull()
+  })
+
+  it('blocks late playback after a connection timeout', async () => {
+    vi.mocked(HTMLMediaElement.prototype.play).mockImplementation(() => new Promise(() => {}))
+    const { container } = render(<Dial english={false} profile={false} />)
+    const listen = await screen.findByRole('button', { name: 'Escuchar Radio de prueba' })
+    vi.useFakeTimers()
+    await act(async () => {
+      fireEvent.click(listen)
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_001)
+    })
+    fireEvent.playing(container.querySelector('audio')!)
+    expect(HTMLMediaElement.prototype.pause).toHaveBeenCalledTimes(2)
+    expect(screen.getByRole('alert')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Pausar radio' })).toBeNull()
+  })
+
   it('keeps the same audio and station when moving between player and discovery', async () => {
     const { container } = render(<Dial english={false} profile={false} />)
     const audio = container.querySelector('audio')!
