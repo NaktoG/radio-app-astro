@@ -37,7 +37,19 @@ Se incorpora `tests/e2e/country-filters.spec.ts` para escritorio/móvil. El inte
 
 Destino: proyecto Vercel `radio-app-astro`, rama `preview/mobile-radio-dial`, alias público https://luval-radio.vercel.app/.
 
-Pendiente al crear este commit: comprobar el nuevo despliegue READY, la asignación del alias y la interfaz desde Brave. Conservar la excepción pública de ese alias para que no vuelva a pedir permiso de Vercel.
+Código publicado: commit `692b79a67bed0bb3dd35f66bdc986422ecace3ed`. Despliegue de aplicación `dpl_H2ntZrcyRdXJGPC4mtHACs9KxG1k`, confirmado en estado READY. El alias público apuntaba a ese despliegue y conservaba `alias-protection-override` al comprobarlo. Una actualización posterior exclusivamente documental puede generar otro despliegue con el mismo código de aplicación.
+
+Verificación real en Brave sobre la URL pública, usando el perfil ya existente y el directorio real, sin modificar favoritas:
+
+- Argentina: 50, 100 y 150 filas visibles en Explorar al cambiar la cantidad; coincide el contador.
+- Uruguay: selección disponible y emisoras del país; búsqueda «FM» con límite 150 devuelve 75 resultados, conservando el país y el límite.
+- Japón: 100 resultados con límite 100; primera emisora observada, Jazz Sakura.
+- Todos los países: 50 resultados con emisoras de distintos países, sin filtro geográfico.
+- Islas Georgia del Sur y Sandwich del Sur: cero resultados y estado vacío correcto.
+- Vista móvil de 390 × 844: país en fila completa, género/cantidad debajo; ancho del documento 390 px, sin desbordamiento incluso con el nombre largo del territorio. Inspección visual de los controles y filas correcta.
+- Se restauró el tamaño normal del navegador y los filtros Argentina/50 al finalizar.
+
+Esta comprobación interactiva en Brave complementa las pruebas unitarias; no equivale a haber ejecutado la prueba Playwright local bloqueada ni a una prueba en Safari/iPhone físico.
 
 ## Límites
 
